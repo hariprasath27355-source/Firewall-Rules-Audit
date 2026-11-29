@@ -1,4 +1,4 @@
-# Firewall-Rules-Audi
+# Firewall-Rules-Audit
 Firewall Rules Audit (Linux iptables)
 
 Configure a Linux firewall from scratch with iptables, audit a weak legacy ruleset, and document the gaps.
