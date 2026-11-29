@@ -1,83 +1,77 @@
 # Firewall-Rules-Audi
-Firewall Rules Audit and Security Assessment using Windows 11
+Firewall Rules Audit (Linux iptables)
 
-1. Project Title
+Configure a Linux firewall from scratch with iptables, audit a weak legacy ruleset, and document the gaps.
 
-Firewall Rules Audit and Security Assessment Using Windows 11
+*Author:* [Your Name]  |  *Batch:* [Your Batch]  |  *Program:* Cybersecurity Training
 
-2. Introduction
+## Overview
+I loaded a deliberately weak "legacy" ruleset on an Ubuntu server and audited it with iptables listings and an Nmap scan. I then rebuilt the firewall with a default-deny policy and verified the result from an attacker VM.
 
-A firewall is an important network security component that monitors and controls incoming and outgoing network traffic based on predefined security rules.
+## Lab Setup
+| Host | Role | OS | IP |
+|---|---|---|---|
+| fw-server | Firewall / target | Ubuntu Server 22.04 | 192.168.56.10 |
+| attacker | Testing | Kali Linux | 192.168.56.20 |
+| workstation | Admin host | Ubuntu 22.04 | 192.168.56.5 |
 
-This project focuses on auditing Windows Defender Firewall rules to identify potentially risky configurations and improve system security.
+Tools: iptables, ip6tables, Nmap, iptables-persistent, Bash
 
-3. Project Objective
+## What I Did
+1. Recorded the baseline: OS, interface and listening services
+2. Audited the legacy ruleset and checked IPv6
+3. Ran a baseline Nmap scan (before hardening)
+4. Backed up the rules, flushed them and set default policy DROP
+5. Added loopback, stateful and invalid/malformed packet rules
+6. Opened only HTTP/HTTPS, rate-limited ICMP, restricted SSH to the admin host, and added rate-limited logging
+7. Added matching IPv6 rules
+8. Verified with Nmap, curl, ping and ssh
+9. Checked logs and rule counters
+10. Saved the rules and ran the audit script
 
-- To understand Windows Firewall configuration.
-- To examine inbound and outbound firewall rules.
-- To identify unnecessary or potentially risky rules.
-- To analyze open ports and network protocols.
-- To recommend security improvements.
-- To verify firewall security settings.
+## Key Commands
+bash
+sudo iptables -P INPUT DROP
+sudo iptables -I INPUT 1 -i lo -j ACCEPT
+sudo iptables -I INPUT 2 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp -s 192.168.56.5 --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+sudo iptables -A INPUT -p tcp -m multiport --dports 80,443 -m conntrack --ctstate NEW -j ACCEPT
+sudo iptables -A INPUT -m limit --limit 5/min -j LOG --log-prefix "FW-DROP: "
 
-4. Tools and Technologies
 
-- Operating System: Windows 11
-- Windows Defender Firewall
-- Windows PowerShell
-- Nmap (optional)
-- Wireshark (optional)
+## Screenshots
+![Legacy ruleset](screenshots/01-legacy-ruleset.png)
+![Nmap before](screenshots/02-nmap-before.png)
+![Final ruleset](screenshots/03-final-ruleset.png)
+![Nmap after](screenshots/04-nmap-after.png)
+![Audit script](screenshots/05-audit-script.png)
 
-5. Project Methodology
+## Findings
+| # | Finding | Severity |
+|---|---|---|
+| 1 | Default policy ACCEPT | High |
+| 2 | MySQL (3306) open to any source | High |
+| 3 | SSH open to any source | High |
+| 4 | IPv6 unfiltered | Medium |
+| 5 | Dev service (8080) exposed | Medium |
+| 6 | Over-broad 10.0.0.0/8 allow rule | Medium |
+| 7 | No logging or stateful rules | Medium |
+| 8 | Unlimited ICMP | Low |
+| 9 | Duplicate and shadowed rules | Low |
+| 10 | No egress filtering (remaining) | Medium |
 
-1. Check Windows Firewall status.
-2. Collect existing firewall rules.
-3. Examine inbound and outbound rules.
-4. Analyze enabled and disabled rules.
-5. Review allowed ports and protocols.
-6. Identify potentially risky configurations.
-7. Prepare security recommendations.
-8. Verify the improved configuration.
+## Before vs After
+| Control | Before | After |
+|---|---|---|
+| INPUT policy | ACCEPT | DROP |
+| Open ports | [your result] | [your result] |
+| SSH access | Any source | Admin host only |
+| Logging | None | Rate-limited |
 
-6. Firewall Audit Commands
+## Files
+- Firewall_Rules_Audit_Project_Report.docx: full report
+- legacy.rules: weak ruleset used for the audit
+- fw-audit.sh: Bash audit script
 
-Check firewall profiles:
-
-Get-NetFirewallProfile
-
-Display firewall rules:
-
-Get-NetFirewallRule
-
-Display enabled firewall rules:
-
-Get-NetFirewallRule -Enabled True
-
-Display inbound rules:
-
-Get-NetFirewallRule -Direction Inbound
-
-Display outbound rules:
-
-Get-NetFirewallRule -Direction Outbound
-
-7. Expected Results
-
-- Understanding of Windows Firewall configuration.
-- Identification of potentially risky firewall rules.
-- Better understanding of network security.
-- Improved firewall security recommendations.
-- Documentation of audit findings.
-
-8. Conclusion
-
-This project demonstrates the importance of firewall auditing in cybersecurity. By examining firewall rules and identifying potentially unsafe configurations, organizations and individual users can improve their network security.
-
-9. Project Status
-
-Practical implementation in progress.
-
-10. Author
-    Cybersecurity Student Project
-
-Cybersecurity Student Project
+## Future Scope
+Egress filtering, SSH brute-force protection, nftables migration, central logging, Ansible-managed rules.
